@@ -1,0 +1,87 @@
+PROCUREFLOW AI — PROJECT HANDOVER
+Updated: 23 November 2026
+
+PROJECT
+ProcureFlow AI is a procurement-request prototype. It accepts purchase requests, applies deterministic rules, stores them in SQLite, and displays saved transactions in a browser dashboard.
+
+STACK
+- Frontend: HTML, CSS, JavaScript
+- Backend: Python + FastAPI
+- Database: SQLite via Python's built-in sqlite3
+- Server: Uvicorn
+- Planned later: Gemini API integration (not implemented yet)
+- Current prototype uses rule-based decisions, not AI decisions.
+
+PROJECT LOCATION
+D:\procureflow-ai
+
+KEY STRUCTURE
+backend/
+  config.py
+  main.py
+  models.py
+  database/
+    database.py
+    procureflow.db
+  services/
+    procurement_service.py
+  .env
+  venv/
+
+Frontend files: index.html, style.css, app.js (use the existing frontend folder/location).
+
+COMPLETED
+1. Pydantic PurchaseRequest model validates incoming requests.
+2. SQLite database/table is initialized at FastAPI startup.
+3. POST /api/requests applies procurement rules and saves requests.
+4. GET /api/requests retrieves saved requests from SQLite.
+5. Existing frontend connects directly to FastAPI at http://127.0.0.1:8000.
+6. Frontend loads saved transactions on page load and refresh; dashboard counts are based on database records.
+7. CORS allows http://localhost:5500 and http://127.0.0.1:5500.
+8. Vendor, category and description were made optional in the HTML form so the backend can flag missing information. Requester, department and amount remain required.
+9. Frontend stylesheet link expects the filename style.css; ensure the actual filename matches.
+
+PROCUREMENT RULES
+- Missing vendorName, category or description => NEEDS_CORRECTION.
+- All required procurement details present and amount > AUTO_APPROVAL_LIMIT => PENDING_APPROVAL.
+- Otherwise => AUTO_PROCESSED.
+- Default AUTO_APPROVAL_LIMIT is INR 50,000 (configurable through backend/.env).
+
+CONFIRMED TESTS
+User confirmed all three frontend submission cases worked and records remained visible after refreshing:
+- INR 12,000, complete request => AUTO_PROCESSED.
+- INR 65,000, complete request => PENDING_APPROVAL.
+- INR 12,000, missing vendor => NEEDS_CORRECTION.
+The GET endpoint and frontend/database persistence were also confirmed working by the user.
+
+DATABASE RESET
+A reset command was provided to delete all rows while preserving the SQLite schema:
+1. Stop Uvicorn with Ctrl+C.
+2. From D:\procureflow-ai\backend run:
+   python -c "import sqlite3; from config import DATABASE_PATH; conn=sqlite3.connect(DATABASE_PATH); conn.execute('DELETE FROM requests'); conn.commit(); conn.close(); print('Database cleared successfully!')"
+3. Restart:
+   python -m uvicorn main:app --reload
+4. Refresh the frontend.
+IMPORTANT: The user has not confirmed executing the reset command. Treat database reset status as UNKNOWN until checked.
+Alternative: delete backend/database/procureflow.db and restart; startup initialization recreates it.
+
+RUNNING THE APP
+Backend terminal:
+  cd D:\procureflow-ai\backend
+  python -m uvicorn main:app --reload
+
+Useful URLs:
+- Frontend: http://127.0.0.1:5500 (via Live Server)
+- API health: http://127.0.0.1:8000/api/health
+- API requests: http://127.0.0.1:8000/api/requests
+- Swagger docs: http://127.0.0.1:8000/docs
+
+NEXT MILESTONE
+Build the approval workflow for PENDING_APPROVAL requests (approve/reject), including a backend endpoint and a simple frontend interaction. Preserve the existing UI and project structure. After that, consider Gemini integration.
+
+WORKING PREFERENCES
+- Explain concepts in beginner-friendly language.
+- Prefer one consolidated implementation pass over many small back-and-forth steps.
+- Preserve existing work; do not rebuild the frontend.
+- Keep future handover files concise and limited to essential context, decisions, status and next steps.
+- Never ask the user to share API keys or secrets.
